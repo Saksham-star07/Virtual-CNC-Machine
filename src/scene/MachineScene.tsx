@@ -90,7 +90,7 @@ function MachineModel() {
       {/* Rotary A-axis passes through the billet centre and rotates about machine X. */}
       <group position={[0, -stock.z / 200, 0]} rotation={[position.A * Math.PI / 180, 0, 0]}>
         <StockVoxels />
-        <mesh>
+        <mesh rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.22, 0.22, stock.x / 100 + 0.35, 32]} />
           <meshStandardMaterial color="#475569" metalness={0.75} roughness={0.25} />
         </mesh>
