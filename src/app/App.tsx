@@ -10,7 +10,7 @@ const JOG_STEPS = [0.1, 1, 10];
 
 function App() {
   const {
-    position, gcode, blocks, diagnostics, currentBlock, runState, feedOverride, stock, removedVoxels,
+    position, gcode, blocks, diagnostics, currentBlock, runState, feedOverride, stock, stockGrid, removedVoxels,
     setGCode, jog, reset, start, pause, stop, step, tick, setFeedOverride, setStock,
   } = useCncStore();
 
@@ -84,7 +84,7 @@ function App() {
               <div className="stock-fields">
                 {(["x", "y", "z"] as const).map((dimension) => <label key={dimension}><span>{dimension.toUpperCase()} DIMENSION (MM)</span><input type="number" min="1" max="500" value={stock[dimension]} onChange={(event) => setStock({ ...stock, [dimension]: Math.max(1, Number(event.target.value)) })} /></label>)}
               </div>
-              <div className="stock-note"><AlertTriangle size={14} /> Coarse 2 mm voxel stock. Powered G01 moves remove material; this educational model is not a validated CAM verification kernel.</div><div className="removed-readout"><span>VOXELS REMOVED</span><strong>{removedVoxels.toLocaleString()}</strong></div>
+              <div className="stock-note"><AlertTriangle size={14} /> Coarse {stockGrid.cellSize.toFixed(1)} mm voxel stock. Powered G01 moves remove material; this educational model is not a validated CAM verification kernel.</div><div className="removed-readout"><span>VOXELS REMOVED</span><strong>{removedVoxels.toLocaleString()}</strong></div>
               <div className="feed-control"><label htmlFor="feed">FEED OVERRIDE (DISPLAY) <strong>{feedOverride}%</strong></label><input id="feed" type="range" min="10" max="150" value={feedOverride} onChange={(event) => setFeedOverride(Number(event.target.value))} /></div>
             </section>
           </div>
