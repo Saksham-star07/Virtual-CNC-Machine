@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { countOccupied, createVoxelStock, removeToolSweep } from "./voxelStock";
 import type { AxisPosition } from "../../types/cnc";
 
-const origin: AxisPosition = { X: 0, Y: 0, Z: 0, A: 0 };
+const clearance: AxisPosition = { X: 0, Y: 0, Z: 10, A: 0 };
 
 describe("voxel stock", () => {
   it("creates a solid stock grid", () => {
@@ -26,7 +26,7 @@ describe("voxel stock", () => {
   it("does not cut when the tool stays above the stock", () => {
     const stock = createVoxelStock({ x: 20, y: 20, z: 10 }, 2);
     const before = countOccupied(stock);
-    removeToolSweep(stock, origin, { X: 20, Y: 20, Z: 20, A: 0 }, { diameter: 6, fluteLength: 12 });
+    removeToolSweep(stock, clearance, { X: 20, Y: 20, Z: 20, A: 0 }, { diameter: 6, fluteLength: 12 });
     expect(countOccupied(stock)).toBe(before);
   });
 });
