@@ -9,6 +9,7 @@ import {
 import { parseGCode } from "../cnc/gcode/parser";
 
 type RunState = "idle" | "running" | "paused" | "stopped";
+const initialProgram = parseGCode(DEFAULT_GCODE);
 
 interface CncState {
   position: AxisPosition;
@@ -34,8 +35,8 @@ interface CncState {
 export const useCncStore = create<CncState>((set, get) => ({
   position: { ...ZERO_POSITION },
   gcode: DEFAULT_GCODE,
-  blocks: [],
-  diagnostics: [],
+  blocks: initialProgram.blocks,
+  diagnostics: initialProgram.diagnostics,
   currentBlock: 0,
   runState: "idle",
   feedOverride: 100,
@@ -70,7 +71,11 @@ export const useCncStore = create<CncState>((set, get) => ({
     });
   },
 
-  pause: () => set({ runState: get().runState === "running" ? "paused" : "running" }),
+  pause: () => {
+    const state = get().runState;
+    if (state === "running") set({ runState: "paused" });
+    else if (state === "paused") set({ runState: "running" });
+  },
   stop: () => set({ runState: "stopped" }),
   step: () => {
     const { blocks, currentBlock } = get();
@@ -93,5 +98,5 @@ export const useCncStore = create<CncState>((set, get) => ({
     });
   },
   setFeedOverride: (feedOverride) => set({ feedOverride: Math.min(150, Math.max(10, feedOverride)) }),
-  setStock: (stock) => set({ stock }),
+  setStock: (stock) => set(stock.x > 0 && stock.y > 0 && stock.z > 0 ? { stock } : {}),
 }));
