@@ -7,9 +7,12 @@ import {
   type MotionBlock,
 } from "../types/cnc";
 import { parseGCode } from "../cnc/gcode/parser";
+import { createVoxelStock, removeToolSweep, type VoxelStock } from "../simulation/stock/voxelStock";
 
 type RunState = "idle" | "running" | "paused" | "stopped";
+const DEFAULT_STOCK = { x: 120, y: 80, z: 30 };
 const initialProgram = parseGCode(DEFAULT_GCODE);
+const initialStock = createVoxelStock(DEFAULT_STOCK);
 
 interface CncState {
   position: AxisPosition;
@@ -20,6 +23,9 @@ interface CncState {
   runState: RunState;
   feedOverride: number;
   stock: { x: number; y: number; z: number };
+  stockGrid: VoxelStock;
+  stockRevision: number;
+  removedVoxels: number;
   setGCode: (gcode: string) => void;
   jog: (axis: AxisName, delta: number) => void;
   reset: () => void;
@@ -32,6 +38,16 @@ interface CncState {
   setStock: (stock: { x: number; y: number; z: number }) => void;
 }
 
+function cutBlock(grid: VoxelStock, block: MotionBlock): number {
+  if (block.code !== "G01" || block.spindleSpeed <= 0) return 0;
+  return removeToolSweep(
+    grid,
+    block.from,
+    block.to,
+    { diameter: 8, fluteLength: 18 },
+  );
+}
+
 export const useCncStore = create<CncState>((set, get) => ({
   position: { ...ZERO_POSITION },
   gcode: DEFAULT_GCODE,
@@ -40,7 +56,10 @@ export const useCncStore = create<CncState>((set, get) => ({
   currentBlock: 0,
   runState: "idle",
   feedOverride: 100,
-  stock: { x: 120, y: 80, z: 30 },
+  stock: DEFAULT_STOCK,
+  stockGrid: initialStock,
+  stockRevision: 0,
+  removedVoxels: 0,
 
   setGCode: (gcode) => {
     const result = parseGCode(gcode);
@@ -54,7 +73,17 @@ export const useCncStore = create<CncState>((set, get) => ({
     set({ position: next, runState: "idle" });
   },
 
-  reset: () => set({ position: { ...ZERO_POSITION }, currentBlock: 0, runState: "idle" }),
+  reset: () => {
+    const { stock } = get();
+    set({
+      position: { ...ZERO_POSITION },
+      currentBlock: 0,
+      runState: "idle",
+      stockGrid: createVoxelStock(stock),
+      stockRevision: get().stockRevision + 1,
+      removedVoxels: 0,
+    });
+  },
 
   start: () => {
     const result = parseGCode(get().gcode);
@@ -62,12 +91,16 @@ export const useCncStore = create<CncState>((set, get) => ({
       set({ diagnostics: result.diagnostics, runState: "idle" });
       return;
     }
+    const { stock } = get();
     set({
       blocks: result.blocks,
       diagnostics: result.diagnostics,
       currentBlock: 0,
       position: result.blocks[0]?.from ?? { ...ZERO_POSITION },
       runState: result.blocks.length ? "running" : "idle",
+      stockGrid: createVoxelStock(stock),
+      stockRevision: get().stockRevision + 1,
+      removedVoxels: 0,
     });
   },
 
@@ -78,25 +111,43 @@ export const useCncStore = create<CncState>((set, get) => ({
   },
   stop: () => set({ runState: "stopped" }),
   step: () => {
-    const { blocks, currentBlock } = get();
-    const block = blocks[currentBlock];
+    const state = get();
+    const block = state.blocks[state.currentBlock];
     if (!block) return;
-    set({ position: { ...block.to }, currentBlock: currentBlock + 1, runState: "paused" });
+    const removed = cutBlock(state.stockGrid, block);
+    set({
+      position: { ...block.to },
+      currentBlock: state.currentBlock + 1,
+      runState: "paused",
+      stockRevision: state.stockRevision + (removed > 0 ? 1 : 0),
+      removedVoxels: state.removedVoxels + removed,
+    });
   },
   tick: () => {
-    const { blocks, currentBlock, runState } = get();
-    if (runState !== "running") return;
-    const block = blocks[currentBlock];
+    const state = get();
+    if (state.runState !== "running") return;
+    const block = state.blocks[state.currentBlock];
     if (!block) {
       set({ runState: "idle" });
       return;
     }
+    const removed = cutBlock(state.stockGrid, block);
     set({
       position: { ...block.to },
-      currentBlock: currentBlock + 1,
-      runState: currentBlock + 1 >= blocks.length ? "idle" : "running",
+      currentBlock: state.currentBlock + 1,
+      runState: state.currentBlock + 1 >= state.blocks.length ? "idle" : "running",
+      stockRevision: state.stockRevision + (removed > 0 ? 1 : 0),
+      removedVoxels: state.removedVoxels + removed,
     });
   },
   setFeedOverride: (feedOverride) => set({ feedOverride: Math.min(150, Math.max(10, feedOverride)) }),
-  setStock: (stock) => set(stock.x > 0 && stock.y > 0 && stock.z > 0 ? { stock } : {}),
+  setStock: (stock) => {
+    if (stock.x <= 0 || stock.y <= 0 || stock.z <= 0) return;
+    set({
+      stock,
+      stockGrid: createVoxelStock(stock),
+      stockRevision: get().stockRevision + 1,
+      removedVoxels: 0,
+    });
+  },
 }));
