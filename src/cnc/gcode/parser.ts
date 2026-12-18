@@ -120,6 +120,15 @@ export function parseGCode(source: string): ParseResult {
       return;
     }
 
+    if (motion === "G02" || motion === "G03") {
+      diagnostics.push({
+        line: lineNumber,
+        severity: "warning",
+        message: "Arc motion is parsed but not yet interpolated; this block is excluded from material removal.",
+      });
+      return;
+    }
+
     if (diagnostics.some((item) => item.line === lineNumber && item.severity === "error")) return;
 
     blocks.push({
