@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   DEFAULT_GCODE,
   ZERO_POSITION,
+  DEFAULT_LIMITS,
   type AxisName,
   type AxisPosition,
   type MotionBlock,
@@ -69,7 +70,8 @@ export const useCncStore = create<CncState>((set, get) => ({
   jog: (axis, delta) => {
     const current = get().position;
     const next = { ...current, [axis]: current[axis] + delta };
-    if (axis !== "A" && Math.abs(next[axis]) > 1000) return;
+    const [minimum, maximum] = DEFAULT_LIMITS[axis];
+    if (next[axis] < minimum || next[axis] > maximum) return;
     set({ position: next, runState: "idle" });
   },
 
