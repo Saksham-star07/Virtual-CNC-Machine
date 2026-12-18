@@ -27,4 +27,10 @@ describe("parseGCode", () => {
     expect(result.diagnostics.some((d) => d.severity === "error")).toBe(true);
     expect(result.blocks).toHaveLength(0);
   });
+
+  it("warns when a G02/G03 arc is not yet simulated", () => {
+    const result = parseGCode("G21 G90\nG02 X10 Y10 I5 J0");
+    expect(result.diagnostics.some((d) => d.severity === "warning" && d.message.includes("Arc motion"))).toBe(true);
+    expect(result.blocks).toHaveLength(0);
+  });
 });
