@@ -29,7 +29,13 @@ export function createVoxelStock(
   dimensions: StockDimensions,
   cellSize = 2,
 ): VoxelStock {
-  const safeCellSize = Math.max(0.5, cellSize);
+  let safeCellSize = Math.max(0.5, cellSize);
+  const maximumVoxels = 250_000;
+  const estimatedCount = () =>
+    Math.ceil(dimensions.x / safeCellSize) *
+    Math.ceil(dimensions.y / safeCellSize) *
+    Math.ceil(dimensions.z / safeCellSize);
+  while (estimatedCount() > maximumVoxels) safeCellSize *= 1.15;
   const nx = Math.ceil(dimensions.x / safeCellSize);
   const ny = Math.ceil(dimensions.y / safeCellSize);
   const nz = Math.ceil(dimensions.z / safeCellSize);
