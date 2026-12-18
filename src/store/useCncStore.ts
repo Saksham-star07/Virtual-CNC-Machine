@@ -144,7 +144,7 @@ export const useCncStore = create<CncState>((set, get) => ({
   },
   setFeedOverride: (feedOverride) => set({ feedOverride: Math.min(150, Math.max(10, feedOverride)) }),
   setStock: (stock) => {
-    if (stock.x <= 0 || stock.y <= 0 || stock.z <= 0) return;
+    if (![stock.x, stock.y, stock.z].every((value) => Number.isFinite(value) && value > 0)) return;
     set({
       stock,
       stockGrid: createVoxelStock(stock),
