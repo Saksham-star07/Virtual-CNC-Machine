@@ -45,7 +45,8 @@ export const ZERO_POSITION: AxisPosition = { X: 0, Y: 0, Z: 0, A: 0 };
 export const DEFAULT_LIMITS: MachineLimits = {
   X: [0, 500],
   Y: [0, 400],
-  Z: [-250, 0],
+  // Positive Z is clearance above the stock top (Z=0).
+  Z: [-250, 150],
   A: [-99999, 99999],
 };
 
