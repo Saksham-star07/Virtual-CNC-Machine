@@ -23,6 +23,7 @@ function App() {
     if (!gcode) setGCode(DEFAULT_GCODE);
   }, [gcode, setGCode]);
 
+  const activeBlock = blocks[Math.max(0, currentBlock - 1)];
   const errors = diagnostics.filter((item) => item.severity === "error");
   const warnings = diagnostics.filter((item) => item.severity === "warning");
 
@@ -54,8 +55,8 @@ function App() {
 
           <div className="status-strip">
             <div><span>CONTROLLER</span><strong><Activity size={14} /> {runState.toUpperCase()}</strong></div>
-            <div><span>ACTIVE TOOL</span><strong><Wrench size={14} /> T01 · FLAT ENDMILL</strong></div>
-            <div><span>SPINDLE</span><strong><Gauge size={14} /> 0 RPM <small>OFF</small></strong></div>
+            <div><span>ACTIVE TOOL</span><strong><Wrench size={14} /> T{activeBlock?.toolNumber ?? 1} · FLAT ENDMILL</strong></div>
+            <div><span>SPINDLE</span><strong><Gauge size={14} /> {activeBlock?.spindleSpeed ?? 0} RPM <small>{(activeBlock?.spindleSpeed ?? 0) > 0 ? "ON" : "OFF"}</small></strong></div>
             <div><span>PROGRAM BLOCK</span><strong>{Math.min(currentBlock, blocks.length)} / {blocks.length}</strong></div>
           </div>
 
@@ -84,7 +85,7 @@ function App() {
                 {(["x", "y", "z"] as const).map((dimension) => <label key={dimension}><span>{dimension.toUpperCase()} DIMENSION (MM)</span><input type="number" min="1" max="500" value={stock[dimension]} onChange={(event) => setStock({ ...stock, [dimension]: Math.max(1, Number(event.target.value)) })} /></label>)}
               </div>
               <div className="stock-note"><AlertTriangle size={14} /> Coarse 2 mm voxel stock. Powered G01 moves remove material; this educational model is not a validated CAM verification kernel.</div><div className="removed-readout"><span>VOXELS REMOVED</span><strong>{removedVoxels.toLocaleString()}</strong></div>
-              <div className="feed-control"><label htmlFor="feed">FEED OVERRIDE <strong>{feedOverride}%</strong></label><input id="feed" type="range" min="10" max="150" value={feedOverride} onChange={(event) => setFeedOverride(Number(event.target.value))} /></div>
+              <div className="feed-control"><label htmlFor="feed">FEED OVERRIDE (DISPLAY) <strong>{feedOverride}%</strong></label><input id="feed" type="range" min="10" max="150" value={feedOverride} onChange={(event) => setFeedOverride(Number(event.target.value))} /></div>
             </section>
           </div>
         </section>
@@ -96,7 +97,7 @@ function App() {
             <CodeMirror value={gcode} height="330px" theme="dark" onChange={setGCode} basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true }} />
             <div className="program-actions">
               <button className="run-button" onClick={start} disabled={errors.length > 0}><Play size={15} fill="currentColor" /> RUN</button>
-              <button className="secondary-button" onClick={pause}><Square size={14} /> {runState === "running" ? "PAUSE" : "RESUME"}</button>
+              <button className="secondary-button" onClick={pause}><Square size={14} /> {runState === "paused" ? "RESUME" : "PAUSE"}</button>
               <button className="secondary-button" onClick={step}><SkipForward size={14} /> STEP</button>
               <button className="danger-button" onClick={stop}><CircleStop size={14} /> STOP</button>
             </div>
