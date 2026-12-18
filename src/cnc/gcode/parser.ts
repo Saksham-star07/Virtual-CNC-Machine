@@ -30,13 +30,12 @@ export function parseGCode(source: string): ParseResult {
   source.split(/\r?\n/).forEach((rawLine, index) => {
     const lineNumber = index + 1;
     const line = stripComments(rawLine);
-    if (!line || line === "%" || line.startsWith "O")) return;
+    if (!line || line === "%" || /^O\d+\b/.test(line)) return;
 
     const words = [...line.matchAll(WORD)].map((match) => ({
       letter: match[1].toUpperCase(),
       value: Number(match[2]),
     }));
-
     if (!words.length) return;
 
     const values = new Map<string, number[]>();
@@ -60,7 +59,7 @@ export function parseGCode(source: string): ParseResult {
       else if (code === 90) absolute = true;
       else if (code === 91) absolute = false;
       else if ([17, 94, 54].includes(code)) {
-        // Supported plane, feed mode and work-offset selection (visual model only).
+        // Plane, feed mode and work-offset selection are accepted as scaffold metadata.
       } else {
         diagnostics.push({
           line: lineNumber,
@@ -93,7 +92,6 @@ export function parseGCode(source: string): ParseResult {
       target[axis] = absolute ? scaled : position[axis] + scaled;
       hasAxis = true;
     }
-
     if (!hasAxis) return;
 
     for (const axis of axes) {
@@ -135,7 +133,6 @@ export function parseGCode(source: string): ParseResult {
       clockwise: motion === "G02",
       center,
     });
-
     Object.assign(position, target);
   });
 
