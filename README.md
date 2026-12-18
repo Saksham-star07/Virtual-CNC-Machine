@@ -38,8 +38,10 @@ Open the local URL printed by Vite.
 - Starter parser for G00, G01, G02, G03, G20, G21, G90, G91, G94, G17, M03, M04, M05, M30, F, S and T.
 - Preview of linear rapid/feed moves as 3D lines.
 - Start, pause, stop and single-block stepping.
-- Adjustable stock dimensions and tool diameter in the UI.
-- Unit tests for core G-code parsing and motion generation.
+- Adjustable stock dimensions and a prototype voxel stock model (2 mm cells).
+- Material removal along powered G01 feed moves using a sampled flat-end-mill sweep.
+- Rotary A-axis coordinate transform about machine X in the stock-removal calculation.
+- Unit tests for core G-code parsing, soft-limit checks and stock removal.
 
 ## Architecture
 
@@ -74,4 +76,6 @@ src/
 
 The A axis is modelled as rotation about machine X (A-axis). This is a common fourth-axis arrangement, but real machines differ. Machine kinematics, rotary centre, travel limits, tool offsets, work offsets and controller dialect must be configurable before the simulator is used to validate real machining programs.
 
-The scaffold does not connect to physical machine hardware and must not be used to control a real CNC machine.
+The current stock-removal method is a sampled voxel-centre approximation. It supports straight G01 cuts with a fixed 8 mm flat end mill and 18 mm flute length; rapid moves do not cut. G02/G03 arcs are diagnosed but are not simulated yet. Feed override is currently a UI control only. Collision checks, cutter compensation, tool/work offsets, canned cycles and detailed machine kinematics are not complete.
+
+The application does not connect to physical machine hardware and must not be used to control a real CNC machine.
