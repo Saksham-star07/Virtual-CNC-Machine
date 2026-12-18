@@ -2,7 +2,7 @@
 
 An interactive browser-based simulation of a **4-axis vertical CNC milling machine**. The project combines manual machine controls, a starter G-code interpreter, a 3D machine viewport, toolpath visualization, and an extensible material-removal engine.
 
-> **Project status:** Early scaffold. The current viewport and motion model are educational visualizations, not a validated industrial CNC controller. Collision checking and physically accurate stock removal are planned modules, not yet implemented.
+> **Project status:** Early working prototype. The dashboard, 4-axis state model, starter G-code parser and sampled voxel stock-removal prototype are in place. This is an educational visualization, not a validated industrial CNC controller.
 
 ## Target machine
 
@@ -11,7 +11,7 @@ An interactive browser-based simulation of a **4-axis vertical CNC milling machi
 - **Operation modes:** Manual jogging and G-code execution.
 - **Initial controller model:** Fanuc-style educational subset.
 - **Initial stock:** Rectangular billet, configurable dimensions.
-- **Initial tool:** Flat end mill, configurable diameter.
+- **Initial tool:** Fixed 8 mm flat end mill with 18 mm flute length (configuration UI planned).
 
 ## Technology
 
@@ -64,11 +64,11 @@ src/
 
 ## Planned engineering milestones
 
-1. **Foundation:** app shell, machine state, camera, axes and UI.
-2. **Controller:** manual jogging, homing, soft limits, feed and spindle controls.
+1. **Foundation:** app shell, machine state, camera, axes and UI — initial prototype committed.
+2. **Controller:** manual jogging and basic soft-limit checks implemented; homing and controller-grade feed/spindle behavior remain planned.
 3. **G-code:** modal interpreter, validation, canned cycles and diagnostics.
 4. **Toolpaths:** interpolation, rotary-axis transforms and playback.
-5. **Material removal:** voxel or adaptive distance-field stock model with swept-tool subtraction.
+5. **Material removal:** refine voxel sweep resolution and performance; add validated arc and multi-axis tool-envelope handling.
 6. **Safety checks:** tool/stock/fixture collision detection, travel limits and warnings.
 7. **Engineering validation:** compare sample programs against known toolpaths and document assumptions.
 
